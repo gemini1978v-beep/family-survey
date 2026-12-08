@@ -1491,14 +1491,14 @@
       const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(partnerLink)}&text=${encodeURIComponent('Привет! Я прошел(а) анонимный опрос для психологического исследования, пройди, пожалуйста, свою часть по этой ссылке (наши ответы останутся в тайне друг от друга):')}`;
       const waUrl = `https://wa.me/?text=${encodeURIComponent(inviteText)}`;
       const mailSubject = encodeURIComponent(`Результат опроса · Пара ${state.pairCode} (${payload.roleRu})`);
-      const mailBody = encodeURIComponent(protocolText);
-      const mailtoUrl = `mailto:${CONFIG.RESEARCHER_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONFIG.RESEARCHER_EMAIL)}&su=${mailSubject}&body=${encodeURIComponent(protocolText)}`;
+      const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
       let statusHtml = '';
       if (state.deliveryStatus === 'sent') {
         statusHtml = `
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lab-emeraldBg border border-emerald-200 text-lab-emerald text-xs sm:text-sm font-semibold">
-            <span>✓ Ответы успешно отправлены исследователю</span>
+            <span>✓ Ответы автоматически сохранены и отправлены исследователю</span>
           </div>
         `;
       } else {
@@ -1508,6 +1508,47 @@
           </div>
         `;
       }
+
+      const protocolInnerHtml = `
+        <p class="mt-1.5 text-sm text-lab-muted leading-relaxed">
+          ${state.deliveryStatus === 'sent'
+            ? 'Ваши ответы уже переданы автоматически. Ниже сохранена резервная копия протокола на случай, если исследователь попросит продублировать её.'
+            : 'Вы можете скопировать технический протокол ниже и переслать его исследователю в мессенджер или на почту — ваши ответы представлены в компактном виде.'}
+        </p>
+
+        <textarea id="protocol-box" readonly rows="10" class="mt-4 w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 leading-relaxed outline-none resize-y">${protocolText}</textarea>
+
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button id="btn-copy-protocol" type="button" class="py-2.5 px-4 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-sm transition-colors">
+            Скопировать результат
+          </button>
+          <button id="btn-download-txt" type="button" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm transition-colors">
+            Скачать файл (.txt)
+          </button>
+          <button id="btn-send-email" type="button" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
+            Открыть в Gmail
+          </button>
+        </div>
+        <p id="email-hint" class="hidden mt-2.5 text-xs text-lab-emerald font-medium"></p>
+      `;
+
+      const protocolCardHtml = state.deliveryStatus === 'sent'
+        ? `
+          <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-7 shadow-sm">
+            <details>
+              <summary class="cursor-pointer select-none text-sm font-semibold text-lab-muted hover:text-lab-text">
+                Резервная копия протокола (пересылать вручную не обязательно)
+              </summary>
+              <div class="mt-3">${protocolInnerHtml}</div>
+            </details>
+          </section>
+        `
+        : `
+          <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-7 shadow-sm">
+            <h2 class="text-lg font-bold text-lab-text">Перешлите этот результат тому, кто проводил тест</h2>
+            ${protocolInnerHtml}
+          </section>
+        `;
 
       root.innerHTML = `
         <div class="space-y-6 fade-slide-in">
@@ -1541,13 +1582,23 @@
               <button id="btn-copy-link" type="button" class="py-2.5 px-4 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-sm transition-colors">
                 Скопировать ссылку
               </button>
-              <a href="${tgUrl}" target="_blank" rel="noopener" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
+              <a id="btn-share-tg" href="${tgUrl}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
                 Отправить в Telegram
               </a>
-              <a href="${waUrl}" target="_blank" rel="noopener" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
+              <a id="btn-share-wa" href="${waUrl}" target="_blank" rel="noopener noreferrer" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
                 Отправить в WhatsApp
               </a>
             </div>
+
+            ${canNativeShare ? `
+              <div class="mt-2.5">
+                <button id="btn-native-share" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-navy font-semibold text-sm transition-colors">
+                  Поделиться через приложение на телефоне (Viber / Telegram / SMS)
+                </button>
+              </div>
+            ` : ''}
+
+            <p id="share-hint" class="hidden mt-2.5 text-xs text-lab-emerald font-medium"></p>
 
             <div class="mt-4 pt-4 border-t border-slate-100">
               <button id="btn-same-device" type="button" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-lab-muted hover:text-lab-text text-sm font-medium transition-colors">
@@ -1557,28 +1608,16 @@
           </section>
 
           <!-- Card 2: Protocol Backup -->
-          <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-7 shadow-sm">
-            <h2 class="text-lg font-bold text-lab-text">Перешлите этот результат тому, кто проводил тест</h2>
-            <p class="mt-1.5 text-sm text-lab-muted leading-relaxed">
-              На всякий случай вы можете скопировать технический протокол ниже и переслать его исследователю в мессенджер или на почту — ваши ответы в нем представлены в компактном виде.
-            </p>
-
-            <textarea id="protocol-box" readonly rows="10" class="mt-4 w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 leading-relaxed outline-none resize-y">${protocolText}</textarea>
-
-            <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <button id="btn-copy-protocol" type="button" class="py-2.5 px-4 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-sm transition-colors">
-                Скопировать результат
-              </button>
-              <button id="btn-download-txt" type="button" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm transition-colors">
-                Скачать файл (.txt)
-              </button>
-              <a href="${mailtoUrl}" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
-                Отправить на почту
-              </a>
-            </div>
-          </section>
+          ${protocolCardHtml}
         </div>
       `;
+
+      const shareHint = document.getElementById('share-hint');
+      const showShareHint = (msg) => {
+        if (!shareHint) return;
+        shareHint.textContent = msg;
+        shareHint.classList.remove('hidden');
+      };
 
       const copyLinkBtn = document.getElementById('btn-copy-link');
       copyLinkBtn.addEventListener('click', () => {
@@ -1588,6 +1627,39 @@
         });
       });
 
+      const tgBtn = document.getElementById('btn-share-tg');
+      if (tgBtn) {
+        tgBtn.addEventListener('click', () => {
+          copyText(inviteText, () => {
+            showShareHint('Текст приглашения со ссылкой скопирован в буфер обмена — если Telegram не открылся автоматически, просто вставьте (Ctrl+V) в чат.');
+          });
+        });
+      }
+
+      const waBtn = document.getElementById('btn-share-wa');
+      if (waBtn) {
+        waBtn.addEventListener('click', () => {
+          copyText(inviteText, () => {
+            showShareHint('Текст приглашения со ссылкой скопирован в буфер обмена — если WhatsApp не открылся автоматически, просто вставьте (Ctrl+V) в чат.');
+          });
+        });
+      }
+
+      const nativeShareBtn = document.getElementById('btn-native-share');
+      if (nativeShareBtn) {
+        nativeShareBtn.addEventListener('click', async () => {
+          try {
+            await navigator.share({
+              title: CONFIG.STUDY_TITLE,
+              text: 'Привет! Я прошел(а) анонимный опрос для психологического исследования, пройди, пожалуйста, свою часть по этой ссылке:',
+              url: partnerLink
+            });
+          } catch (_) {
+            // User canceled native share dialog
+          }
+        });
+      }
+
       const copyProtoBtn = document.getElementById('btn-copy-protocol');
       copyProtoBtn.addEventListener('click', () => {
         copyText(protocolText, () => {
@@ -1595,6 +1667,20 @@
           setTimeout(() => { copyProtoBtn.textContent = 'Скопировать результат'; }, 2200);
         });
       });
+
+      const emailBtn = document.getElementById('btn-send-email');
+      const emailHint = document.getElementById('email-hint');
+      if (emailBtn) {
+        emailBtn.addEventListener('click', () => {
+          copyText(protocolText, () => {
+            if (emailHint) {
+              emailHint.textContent = `Протокол скопирован ✓ Открываем форму письма для ${CONFIG.RESEARCHER_EMAIL} (если текст не подставился — вставьте Ctrl+V).`;
+              emailHint.classList.remove('hidden');
+            }
+          });
+          window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+        });
+      }
 
       document.getElementById('btn-download-txt').addEventListener('click', () => {
         const blob = new Blob([protocolText], { type: 'text/plain;charset=utf-8' });
