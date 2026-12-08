@@ -1008,7 +1008,14 @@
 
       document.querySelectorAll('.role-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.role = btn.dataset.role;
+          const newRole = btn.dataset.role;
+          if (state.role && state.role !== newRole) {
+            state.oub = Array(24).fill(null);
+            state.rop = Array(36).fill(null);
+            state.tor = Array(12).fill(null);
+            state.torExtraRole = '';
+          }
+          state.role = newRole;
           saveDraft();
           renderCardScreen(root);
         });
@@ -1162,6 +1169,10 @@
       `;
 
       const selectOub = (val) => {
+        if (autoAdvanceTimer) {
+          clearTimeout(autoAdvanceTimer);
+          autoAdvanceTimer = null;
+        }
         state.oub[idx] = val;
         saveDraft();
         // Visual highlight immediately
@@ -1247,6 +1258,10 @@
       `;
 
       const selectRop = (val) => {
+        if (autoAdvanceTimer) {
+          clearTimeout(autoAdvanceTimer);
+          autoAdvanceTimer = null;
+        }
         state.rop[idx] = val;
         saveDraft();
         document.querySelectorAll('.rop-opt').forEach(b => {
@@ -1344,6 +1359,10 @@
       `;
 
       const selectTor = (val) => {
+        if (autoAdvanceTimer) {
+          clearTimeout(autoAdvanceTimer);
+          autoAdvanceTimer = null;
+        }
         state.tor[idx] = val;
         saveDraft();
         document.querySelectorAll('.tor-opt').forEach(b => {
@@ -1448,6 +1467,32 @@
 
     // --- FINAL SUBMISSION HANDLER ---
     async function handleFinalSubmit() {
+      // Guard: ensure all 72 items are answered before submitting
+      const missOub = state.oub.findIndex(v => !v);
+      if (missOub !== -1) {
+        state.screen = 'oub';
+        state.stepIndex = missOub;
+        saveDraft();
+        render();
+        return;
+      }
+      const missRop = state.rop.findIndex(v => typeof v !== 'number');
+      if (missRop !== -1) {
+        state.screen = 'rop';
+        state.stepIndex = missRop;
+        saveDraft();
+        render();
+        return;
+      }
+      const missTor = state.tor.findIndex(v => v !== 'yes' && v !== 'no');
+      if (missTor !== -1) {
+        state.screen = 'tor';
+        state.stepIndex = missTor;
+        saveDraft();
+        render();
+        return;
+      }
+
       const btn = document.getElementById('btn-submit-all');
       const btnText = document.getElementById('submit-btn-text');
       if (btn) {
