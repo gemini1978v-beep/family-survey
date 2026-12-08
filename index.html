@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Исследование супружеских отношений</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            lab: {
+              bg: '#F5F7FA',
+              card: '#FFFFFF',
+              border: '#E2E8F0',
+              text: '#0F172A',
+              muted: '#475569',
+              navy: '#1E3A5F',
+              navyHover: '#162D4A',
+              emerald: '#15803D',
+              emeraldBg: '#ECFDF5',
+              amber: '#92400E',
+              amberBg: '#FFFBEB',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Smooth transitions and refined focus states */
+    html, body {
+      background-color: #F5F7FA;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .fade-slide-in {
+      animation: fadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .option-card {
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+    }
+    .option-card:active {
+      transform: scale(0.992);
+    }
+    .option-card.selected {
+      background-color: #EFF4FA;
+      border-color: #1E3A5F;
+      box-shadow: 0 0 0 1px #1E3A5F;
+    }
+
+    /* Clean number input appearance */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-lab-bg text-lab-text selection:bg-lab-navy/15 selection:text-lab-navy">
+
+  <!-- Sticky Top Header -->
+  <header id="top-header" class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-lab-border">
+    <div class="max-w-[680px] mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-lab-navy text-white shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </span>
+          <span class="text-xs sm:text-sm font-medium text-lab-muted truncate">Исследование супружеских отношений</span>
+        </div>
+        <div id="header-pair-pill" class="hidden shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-lab-navy tracking-wide">
+          <span>Пара:</span>
+          <span id="header-pair-code"></span>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Stage Label -->
+      <div id="progress-wrapper" class="hidden mt-2.5">
+        <div class="flex items-center justify-between text-xs text-lab-muted mb-1.5 gap-2">
+          <span id="progress-label" class="font-medium truncate"></span>
+          <span id="progress-eta" class="shrink-0 text-slate-500"></span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-lab-navy rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Focused Container -->
+  <main class="flex-1 w-full max-w-[680px] mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <!-- Resume Draft Banner (shown if localStorage has an unfinished session) -->
+    <div id="resume-banner" class="hidden mb-6 bg-white border border-lab-border rounded-2xl p-4 sm:p-5 shadow-sm fade-slide-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold text-lab-text">Найден сохраненный черновик</p>
+          <p id="resume-info" class="text-xs sm:text-sm text-lab-muted mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-resume-continue" type="button" class="px-3.5 py-2 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white text-xs sm:text-sm font-medium transition-colors">
+            Продолжить
+          </button>
+          <button id="btn-resume-reset" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-muted text-xs sm:text-sm font-medium transition-colors">
+            Начать заново
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Screen Root -->
+    <div id="app-root"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="w-full max-w-[680px] mx-auto px-4 sm:px-6 py-5 text-center text-xs text-slate-400">
+    Анонимное научное исследование · Данные используются исключительно в обобщенном виде
+  </footer>
+
+  <!-- Hidden QA / Testing Helper (ONLY visible when ?debug=1 is in URL) -->
+  <div id="debug-bar" class="hidden fixed bottom-3 right-3 z-50 bg-slate-900/95 text-white px-3.5 py-2 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs">
+    <span class="text-amber-300 font-semibold">Тест-режим:</span>
+    <button id="btn-debug-autofill" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition-colors">
+      автозаполнить блок
+    </button>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    // =========================================================================
+    // CONFIGURABLE DATA DELIVERY
+    // =========================================================================
+    const CONFIG = {
+      APPS_SCRIPT_URL: '', // URL веб-приложения Google Apps Script (автозапись в Google Таблицу + письмо на почту)
+      RESEARCHER_EMAIL: 'gemini1978v@gmail.com',
+      STUDY_TITLE: 'Психологическое исследование супружеских отношений'
+    };
+
+    const STORAGE_KEY = 'family_study_draft_v1';
+    const IS_DEBUG = new URLSearchParams(window.location.search).get('debug') === '1';
+
+    // =========================================================================
+    // VERBATIM QUESTIONNAIRE DATA (100% EXACT RUSSIAN WORDING)
+    // =========================================================================
+
+    // --- BLOCK 1: ОУБ (В. В. Столин, Т. Л. Романова, Г. П. Бутенко) ---
+    const OUB_KEY = ['c','c','a','c','c','c','a','a','c','c','c','a','c','c','a','c','a','c','c','c','c','a','a','c'];
+
+    const OUB_WIFE = [
+      { q: 'Когда люди живут так близко, как это происходит в семейной жизни, они неизбежно теряют взаимопонимание и остроту восприятия другого человека:', a: 'верно', b: 'не уверена', c: 'неверно' },
+      { q: 'Ваши супружеские отношения приносят вам:', a: 'скорее беспокойство и страдание', b: 'затрудняюсь ответить', c: 'скорее радость и удовлетворение' },
+      { q: 'Родственники и друзья оценивают ваш брак:', a: 'как удавшийся', b: 'нечто среднее', c: 'как неудавшийся' },
+      { q: 'Если бы вы могли, то:', a: 'вы бы многое изменили в характере вашего супруга', b: 'трудно сказать', c: 'вы бы не стали ничего менять' },
+      { q: 'Одна из проблем современного брака в том, что всё «приедается», в том числе и сексуальные отношения:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Когда вы сравниваете вашу семейную жизнь с семейной жизнью ваших друзей и знакомых, вам кажется:', a: 'что вы несчастнее других', b: 'трудно сказать', c: 'что вы счастливее других' },
+      { q: 'Жизнь без семьи, без близкого человека – слишком дорогая цена за полную самостоятельность:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Вы считаете, что без вас жизнь вашего супруга была бы неполноценной:', a: 'да, считаю', b: 'трудно сказать', c: 'нет, не считаю' },
+      { q: 'Большинство людей в какой-то мере обманываются в своих ожиданиях относительно брака:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Только множество различных обстоятельств мешает подумать вам о разводе:', a: 'верно', b: 'не могу сказать', c: 'неверно' },
+      { q: 'Если бы вернулось время, когда вы вступали в брак, то вашим мужем мог бы стать:', a: 'кто угодно, только не теперешний супруг', b: 'трудно сказать', c: 'возможно, что именно теперешний супруг' },
+      { q: 'Вы гордитесь, что такой человек, как ваш супруг, рядом с вами:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'К сожалению, недостатки вашего супруга часто перевешивают его достоинства:', a: 'верно', b: 'затрудняюсь сказать', c: 'неверно' },
+      { q: 'Основные помехи для счастливой супружеской жизни кроются:', a: 'скорее всего в характере вашего супруга', b: 'трудно сказать', c: 'скорее, в вас самих' },
+      { q: 'Чувства, с которыми вы вступали в брак:', a: 'усилились', b: 'трудно сказать', c: 'ослабли' },
+      { q: 'Брак притупляет творческие возможности человека:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Можно сказать, что ваш супруг обладает такими достоинствами, которые компенсируют его недостатки:', a: 'согласна', b: 'нечто среднее', c: 'не согласна' },
+      { q: 'К сожалению, в вашем браке не всё обстоит благополучно с эмоциональной поддержкой друг друга:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Вам кажется, что ваш супруг часто делает глупости, говорит невпопад, неуместно шутит:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Жизнь в семье, как вам кажется, не зависит от вашей воли:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Ваши семейные отношения не внесли в жизнь того порядка и организованности, которых вы ожидали:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Не правы те, кто считает, что именно в семье человек меньше всего может рассчитывать на уважение:', a: 'согласна', b: 'трудно сказать', c: 'не согласна' },
+      { q: 'Как правило, общество вашего супруга доставляет вам удовольствие:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'По правде сказать, в вашей супружеской жизни нет и не было ни одного светлого момента:', a: 'верно', b: 'трудно сказать', c: 'неверно' }
+    ];
+
+    const OUB_HUSBAND = [
+      { q: 'Когда люди живут так близко, как это происходит в семейной жизни, они неизбежно теряют взаимопонимание и остроту восприятия другого человека:', a: 'верно', b: 'не уверен', c: 'неверно' },
+      { q: 'Ваши супружеские отношения приносят вам:', a: 'скорее беспокойство и страдание', b: 'затрудняюсь ответить', c: 'скорее радость и удовлетворение' },
+      { q: 'Родственники и друзья оценивают ваш брак:', a: 'как удавшийся', b: 'нечто среднее', c: 'как неудавшийся' },
+      { q: 'Если бы вы могли, то:', a: 'вы бы многое изменили в характере вашей супруги', b: 'трудно сказать', c: 'вы бы не стали ничего менять' },
+      { q: 'Одна из проблем современного брака в том, что всё «приедается», в том числе и сексуальные отношения:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Когда вы сравниваете вашу семейную жизнь с семейной жизнью ваших друзей и знакомых, вам кажется:', a: 'что вы несчастнее других', b: 'трудно сказать', c: 'что вы счастливее других' },
+      { q: 'Жизнь без семьи, без близкого человека – слишком дорогая цена за полную самостоятельность:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Вы считаете, что без вас жизнь вашей супруги была бы неполноценной:', a: 'да, считаю', b: 'трудно сказать', c: 'нет, не считаю' },
+      { q: 'Большинство людей в какой-то мере обманываются в своих ожиданиях относительно брака:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Только множество различных обстоятельств мешает подумать вам о разводе:', a: 'верно', b: 'не могу сказать', c: 'неверно' },
+      { q: 'Если бы вернулось время, когда вы вступали в брак, то вашей женой могла бы стать:', a: 'кто угодно, только не теперешняя супруга', b: 'трудно сказать', c: 'возможно, что именно теперешняя супруга' },
+      { q: 'Вы гордитесь, что такой человек, как ваша супруга, рядом с вами:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'К сожалению, недостатки вашей супруги часто перевешивают её достоинства:', a: 'верно', b: 'затрудняюсь сказать', c: 'неверно' },
+      { q: 'Основные помехи для счастливой супружеской жизни кроются:', a: 'скорее всего в характере вашей супруги', b: 'трудно сказать', c: 'скорее, в вас самих' },
+      { q: 'Чувства, с которыми вы вступали в брак:', a: 'усилились', b: 'трудно сказать', c: 'ослабли' },
+      { q: 'Брак притупляет творческие возможности человека:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Можно сказать, что ваша супруга обладает такими достоинствами, которые компенсируют её недостатки:', a: 'согласен', b: 'нечто среднее', c: 'не согласен' },
+      { q: 'К сожалению, в вашем браке не всё обстоит благополучно с эмоциональной поддержкой друг друга:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Вам кажется, что ваша супруга часто делает глупости, говорит невпопад, неуместно шутит:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Жизнь в семье, как вам кажется, не зависит от вашей воли:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Ваши семейные отношения не внесли в жизнь того порядка и организованности, которых вы ожидали:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'Не правы те, кто считает, что именно в семье человек меньше всего может рассчитывать на уважение:', a: 'согласен', b: 'трудно сказать', c: 'не согласен' },
+      { q: 'Как правило, общество вашей супруги доставляет вам удовольствие:', a: 'верно', b: 'трудно сказать', c: 'неверно' },
+      { q: 'По правде сказать, в вашей супружеской жизни нет и не было ни одного светлого момента:', a: 'верно', b: 'трудно сказать', c: 'неверно' }
+    ];
+
+    // --- BLOCK 2: РОП (А. Н. Волкова) ---
+    const ROP_OPTIONS = [
+      { value: 3, label: '3 — полностью согласен' },
+      { value: 2, label: '2 — в общем это верно' },
+      { value: 1, label: '1 — это не совсем так' },
+      { value: 0, label: '0 — это неверно' }
+    ];
+
+    const ROP_WIFE = [
+      'Настроение и самочувствие человека зависят от удовлетворения его сексуальных потребностей.',
+      'Счастье в браке зависит от сексуальной гармонии супругов.',
+      'Сексуальные отношения – главное в отношениях мужа и жены.',
+      'Главное в браке – чтобы у мужа и жены было много общих интересов.',
+      'Муж – это друг, который разделяет мои интересы, мнения, увлечения.',
+      'Муж – это, прежде всего друг, с которым можно поговорить о своих делах.',
+      'Самая главная забота мужа – обеспечить материальный достаток и бытовой комфорт семьи.',
+      'Муж должен заниматься домашним хозяйством наравне с женой.',
+      'Муж должен уметь обслужить себя, а не ждать, что жена возьмет на себя все заботы о нем.',
+      'Муж должен заниматься детьми не меньше, чем жена.',
+      'Я хотела бы, чтобы мой муж любил детей.',
+      'О мужчине я сужу по тому, хороший или плохой он отец своим детям.',
+      'Мне нравятся энергичные, деловые мужчины.',
+      'Я очень ценю мужчин, серьезно увлеченных своим делом.',
+      'Для меня очень важно, как оценивают на работе деловые и профессиональные качества моего мужа.',
+      'Муж должен уметь создавать в семье теплую, доверительную атмосферу.',
+      'Для меня главное, чтобы мой муж хорошо понимал меня и принимал такой, какая я есть.',
+      'Муж – это прежде всего друг, который внимателен и заботлив к моим переживаниям, настроению, состоянию.',
+      'Мне нравится, когда мой муж красиво и модно одет.',
+      'Мне нравятся видные, рослые мужчины.',
+      'Мужчина должен выглядеть так, чтобы на него было приятно смотреть.',
+      'Самая главная забота женщины, чтобы в семье все были обихожены.',
+      'Я всегда знаю, что нужно купить для моей семьи.',
+      'Я собираю полезные советы хозяйке: как готовить вкусные блюда, консервировать овощи, фрукты.',
+      'Главную роль в воспитании ребенка всегда играет мать.',
+      'Я не боюсь трудностей, связанных с рождением и воспитанием ребенка.',
+      'Я люблю детей и с удовольствием занимаюсь с ними.',
+      'Я стремлюсь добиться своего места в жизни.',
+      'Я хочу стать хорошим специалистом своего дела.',
+      'Я горжусь, когда мне поручают трудную и ответственную работу.',
+      'Близкие и друзья часто обращаются ко мне за советом, помощью и поддержкой.',
+      'Окружающие часто доверяют мне свои беды.',
+      'Я всегда искренне и с чувством сострадания утешаю и опекаю нуждающихся в этом людей.',
+      'Мое настроение во многом зависит от того, как я выгляжу.',
+      'Я люблю красивую одежду, ношу украшения, употребляю косметику.',
+      'Я придаю большое значение своему внешнему виду.'
+    ];
+
+    const ROP_HUSBAND = [
+      'Настроение и самочувствие человека зависит от удовлетворения его сексуальных потребностей.',
+      'Счастье в браке зависит от сексуальной гармонии супругов.',
+      'Сексуальные отношения – главное в отношениях мужа и жены.',
+      'Главное в браке, чтобы у мужа и жены было много общих интересов.',
+      'Жена – это друг, который разделяет мои интересы, мнения, увлечения.',
+      'Жена – это прежде всего друг, с которым можно поговорить о своих делах.',
+      'Самая главная забота жены, чтобы в семье все были накормлены и ухожены.',
+      'Женщина многое теряет в моих глазах, если она плохая хозяйка.',
+      'Женщина может гордиться собой, если она хорошая хозяйка своего дома.',
+      'Я хотел бы, чтобы моя жена любила детей и была им хорошей матерью.',
+      'Женщина, которая тяготится материнством, неполноценная женщина.',
+      'Для меня главное в женщине, чтобы она была хорошей матерью моим детям.',
+      'Мне нравятся деловые и энергичные женщины.',
+      'Я очень ценю женщин, всерьез увлеченных своим делом.',
+      'Для меня очень важно, как оценивают на работе деловые и профессиональные качества моей жены.',
+      'Жена должна прежде всего создавать и поддерживать теплую, доверительную атмосферу в семье.',
+      'Для меня главное, чтобы моя жена хорошо понимала меня и принимала таким, каков я есть.',
+      'Жена – это прежде всего друг, который внимателен и заботлив к моим переживаниям, настроению, состоянию.',
+      'Мне очень нравится, когда моя жена красиво и модно одета.',
+      'Я очень ценю женщин, умеющих красиво одеваться.',
+      'Женщина должна выглядеть так, чтобы на нее обращали внимание.',
+      'Я всегда знаю, что нужно купить для нашего дома.',
+      'Я люблю заниматься домашними делами.',
+      'Я могу сделать ремонт и отделку квартиры, починить бытовую технику.',
+      'Дети любят играть со мной, охотно общаются, идут на руки.',
+      'Я очень люблю детей и умею с ними заниматься.',
+      'Я принимал бы активное участие в воспитании своего ребенка, даже если бы мы с женой решили расстаться.',
+      'Я стремлюсь добиться своего места в жизни.',
+      'Я хочу стать хорошим специалистом своего дела.',
+      'Я горжусь, когда мне поручают трудную и ответственную работу.',
+      'Близкие и друзья часто обращаются ко мне за советом, помощью и поддержкой.',
+      'Окружающие часто доверяют мне свои беды.',
+      'Я всегда искренне и с чувством сострадания утешаю и опекаю нуждающихся в этом людей.',
+      'Мое настроение во многом зависит от того, как я выгляжу.',
+      'Я стараюсь носить ту одежду, которая мне идет.',
+      'Я придирчиво отношусь к покрою костюма, фасону рубашки, цвету галстука.'
+    ];
+
+    // --- BLOCK 3: В. С. Торохтий (Частная методика № 3) ---
+    const TOR_WIFE = [
+      'Уверены ли Вы в том, что в важной для семьи ситуации Вы оставите тотчас же свои неотложные проблемы и включитесь в общие дела?',
+      'Часто ли Вы стали ощущать воспитательную неуверенность по отношению к сыну (дочери)?',
+      'Сможет ли Ваш сын (дочь) отказаться от встречи с друзьями, если Вы предложите ему (ей) свой вариант времяпрепровождения?',
+      'Заметили ли Вы, что многие дела сына (дочери) стали выпадать из поля зрения Вашего внимания?',
+      'Уступите ли Вы мужу в конфликтной ситуации, если считаете, что он в корне не прав?',
+      'Часто ли Ваш муж не придерживается Ваших советов?',
+      'Замечали ли Вы, что Ваш муж заявлял сыну (дочери) - типа: "Да у нас самая лучшая мама"?',
+      'Часто ли Ваши близкие готовят сами себе еду?',
+      'Удается ли Вам достичь равновесия (избежать конфликтной ситуации) между "домом и работой"?',
+      'Ощущаете ли Вы, что Ваше отношение к семье не отвечает ожиданиям близких?',
+      'Вы уверены, что Ваши просьбы, поручения членам Вашей семьи будут выполнены точно и в срок?',
+      'Часто ли Вам не удается решить самостоятельно обязанности приписанной Вам роли в семье?'
+    ];
+
+    const TOR_HUSBAND = [
+      'Вам нравится то, что Вы делаете в семье и для семьи?',
+      'Действительно ли, что различные домашние поломки Вы устраняете после неоднократных напоминаний своих близких?',
+      'Сможет ли Ваш сын (дочь) отказаться от встречи с друзьями, если Вы предложите ему (ей) свой вариант отдыха?',
+      'Не будете ли Вы настаивать на том, что материально достаточно обеспечиваете семью?',
+      'Уверены ли Вы в том, что в важной для семьи ситуации оставите тотчас же свои неотложные проблемы и включитесь в общее дело?',
+      'Часто ли Вы стали ощущать воспитательную неуверенность по отношению к сыну (дочери)?',
+      'Уступите ли Вы жене в конфликтной ситуации, если считаете, что она в корне не права?',
+      'Заметили ли Вы, что Ваш сын (дочь) стали избегать Ваших рекомендаций?',
+      'Часто ли Ваша жена произносит в кругу родственников: "Мой муж самый умный"?',
+      'Часто ли Ваша жена произносит в кругу друзей слова типа: «У нас мужчины в доме нет»?',
+      'Вы уверены, что Ваши просьбы, поручения членам Вашей семьи будут выполнены точно и в срок?',
+      'Часто ли Вам не удается решить самостоятельно обязанности приписанной Вам роли в семье?'
+    ];
+
+    // 1-indexed child-related items for subtle childless reminder
+    const TOR_CHILD_ITEMS = {
+      wife: [2, 3, 4, 7],
+      husband: [3, 6, 8]
+    };
+
+    const TOR_ROLE_CHIPS = {
+      wife: ['жена', 'мать', 'женщина', 'взрослый человек', 'семейный менеджер', 'хозяйка', 'боевая подруга', 'глава семьи', 'домашний доктор', 'кормилица', 'эмоциональный лидер', 'наставник', 'советник'],
+      husband: ['муж', 'отец', 'взрослый добытчик', 'хозяин', 'мужчина', 'наставник', 'защитник', 'друг', 'организатор', 'труженик', 'квартирант', 'эмоциональный лидер', 'писатель', 'читатель']
+    };
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    function createEmptyState() {
+      return {
+        screen: 'welcome', // welcome | pair | card | oub_intro | oub | rop_intro | rop | tor_intro | tor | tor_extra | finish
+        stepIndex: 0,
+        consent: false,
+        pairCode: '',
+        pairLocked: false,
+        role: '', // 'husband' | 'wife'
+        age: '',
+        registered: '', // 'yes' | 'no'
+        marriageYears: '',
+        marriageMonths: '',
+        hasChildren: '', // 'no' | 'yes'
+        childrenCount: '',
+        oub: Array(24).fill(null),
+        rop: Array(36).fill(null),
+        tor: Array(12).fill(null),
+        torExtraRole: '',
+        submitted: false,
+        deliveryStatus: 'pending', // pending | sent | offline | error
+        completedAt: null
+      };
+    }
+
+    let state = createEmptyState();
+    let autoAdvanceTimer = null;
+
+    // =========================================================================
+    // HELPERS: PAIR CODE, STORAGE, CLIPBOARD, SCORING
+    // =========================================================================
+    function generatePairCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'P-';
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function normalizePairCode(raw) {
+      return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+    }
+
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function clearDraft() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function copyText(text, onSuccess) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          if (onSuccess) onSuccess();
+        }).catch(() => {
+          fallbackCopy(text, onSuccess);
+        });
+      } else {
+        fallbackCopy(text, onSuccess);
+      }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (onSuccess) onSuccess();
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function calculateScores() {
+      // 1. OUB (0..48)
+      let oubTotal = 0;
+      const oubPoints = state.oub.map((ans, idx) => {
+        if (!ans) return 0;
+        if (ans === OUB_KEY[idx]) return 2;
+        if (ans === 'b') return 1;
+        return 0;
+      });
+      oubTotal = oubPoints.reduce((acc, v) => acc + v, 0);
+
+      // 2. ROP
+      const r = state.rop.map(v => (typeof v === 'number' ? v : 0));
+      const sumRange = (start1, end1) => {
+        let s = 0;
+        for (let i = start1 - 1; i <= end1 - 1; i++) s += r[i];
+        return s;
+      };
+      const ropScores = {
+        IS: sumRange(1, 3),
+        LI: sumRange(4, 6),
+        HB_O: sumRange(7, 9),
+        HB_P: sumRange(22, 24),
+        HB_V: Number(((sumRange(7, 9) + sumRange(22, 24)) / 2).toFixed(2)),
+        RV_O: sumRange(10, 12),
+        RV_P: sumRange(25, 27),
+        RV_V: Number(((sumRange(10, 12) + sumRange(25, 27)) / 2).toFixed(2)),
+        SA_O: sumRange(13, 15),
+        SA_P: sumRange(28, 30),
+        SA_V: Number(((sumRange(13, 15) + sumRange(28, 30)) / 2).toFixed(2)),
+        EP_O: sumRange(16, 18),
+        EP_P: sumRange(31, 33),
+        EP_V: Number(((sumRange(16, 18) + sumRange(31, 33)) / 2).toFixed(2)),
+        VP_O: sumRange(19, 21),
+        VP_P: sumRange(34, 36),
+        VP_V: Number(((sumRange(19, 21) + sumRange(34, 36)) / 2).toFixed(2))
+      };
+
+      // 3. Torokhtiy (odd items => 'yes' = 1; even items => 'no' = 1)
+      let torSum = 0;
+      state.tor.forEach((ans, idx) => {
+        const itemNum = idx + 1;
+        if (itemNum % 2 === 1 && ans === 'yes') torSum += 1;
+        if (itemNum % 2 === 0 && ans === 'no') torSum += 1;
+      });
+      const torCoeff = Number((torSum / 12).toFixed(3));
+
+      return {
+        oubTotal,
+        rop: ropScores,
+        torSum,
+        torCoeff
+      };
+    }
+
+    function buildPayload() {
+      const scores = calculateScores();
+      const roleRu = state.role === 'husband' ? 'муж' : 'жена';
+      const torRawRu = state.tor.map(v => (v === 'yes' ? 'да' : v === 'no' ? 'нет' : ''));
+      return {
+        studyTitle: CONFIG.STUDY_TITLE,
+        completedAt: state.completedAt || new Date().toISOString(),
+        pairCode: state.pairCode,
+        role: state.role,
+        roleRu,
+        demographics: {
+          age: Number(state.age),
+          registeredMarriage: state.registered === 'yes' ? 'Да' : 'Нет',
+          marriageYears: Number(state.marriageYears || 0),
+          marriageMonths: Number(state.marriageMonths || 0),
+          hasChildren: state.hasChildren === 'yes' ? 'Да' : 'Нет',
+          childrenCount: state.hasChildren === 'yes' ? Number(state.childrenCount || 0) : 0
+        },
+        rawAnswers: {
+          oub: [...state.oub],
+          rop: [...state.rop],
+          tor: torRawRu,
+          torExtraRole: (state.torExtraRole || '').trim()
+        },
+        scores
+      };
+    }
+
+    function buildProtocolText(payload) {
+      const d = payload.demographics;
+      const s = payload.scores;
+      const r = s.rop;
+      const lines = [
+        '=== ПРОТОКОЛ ИССЛЕДОВАНИЯ ===',
+        `Дата: ${new Date(payload.completedAt).toLocaleString('ru-RU')}`,
+        `Код пары: ${payload.pairCode}`,
+        `Пол (роль): ${payload.roleRu}`,
+        `Возраст: ${d.age}`,
+        `Зарегистрированный брак: ${d.registeredMarriage}`,
+        `Стаж брака: ${d.marriageYears} лет ${d.marriageMonths} мес.`,
+        `Дети: ${d.hasChildren}${d.hasChildren === 'Да' ? ' (' + d.childrenCount + ')' : ''}`,
+        '',
+        '--- ПЕРВИЧНЫЕ ОТВЕТЫ ---',
+        `ОУБ (1-24): ${payload.rawAnswers.oub.join(',')}`,
+        `РОП (1-36): ${payload.rawAnswers.rop.join(',')}`,
+        `Торохтий (1-12): ${payload.rawAnswers.tor.join(',')}`,
+        `Торохтий (доп. роль): ${payload.rawAnswers.torExtraRole || 'не указано'}`,
+        '',
+        '--- ТЕХНИЧЕСКИЕ КОДЫ ПОКАЗАТЕЛЕЙ ---',
+        `M1_SUM: ${s.oubTotal}`,
+        `M2_IS: ${r.IS} | M2_LI: ${r.LI}`,
+        `M2_HB: O=${r.HB_O}, P=${r.HB_P}, V=${r.HB_V}`,
+        `M2_RV: O=${r.RV_O}, P=${r.RV_P}, V=${r.RV_V}`,
+        `M2_SA: O=${r.SA_O}, P=${r.SA_P}, V=${r.SA_V}`,
+        `M2_EP: O=${r.EP_O}, P=${r.EP_P}, V=${r.EP_V}`,
+        `M2_VP: O=${r.VP_O}, P=${r.VP_P}, V=${r.VP_V}`,
+        `M3_SUM: ${s.torSum} | M3_K: ${s.torCoeff}`,
+        '============================='
+      ];
+      return lines.join('\n');
+    }
+
+    function getPartnerLink() {
+      const base = window.location.origin + window.location.pathname;
+      const oppositeRole = state.role === 'husband' ? 'wife' : 'husband';
+      return `${base}?pair=${encodeURIComponent(state.pairCode)}&role=${oppositeRole}`;
+    }
+
+    // =========================================================================
+    // HEADER & PROGRESS UPDATER
+    // =========================================================================
+    function updateHeader() {
+      const pairPill = document.getElementById('header-pair-pill');
+      const pairCodeEl = document.getElementById('header-pair-code');
+      const progWrap = document.getElementById('progress-wrapper');
+      const progLabel = document.getElementById('progress-label');
+      const progEta = document.getElementById('progress-eta');
+      const progBar = document.getElementById('progress-bar');
+
+      if (state.pairCode) {
+        pairPill.classList.remove('hidden');
+        pairCodeEl.textContent = state.pairCode;
+      } else {
+        pairPill.classList.add('hidden');
+      }
+
+      // Compute progress across 73 total survey steps (24 OUB + 36 ROP + 12 Tor + 1 Extra)
+      const totalItems = 73;
+      let done = 0;
+      let label = '';
+      let showProg = false;
+
+      if (state.screen === 'card') {
+        showProg = true;
+        done = 0;
+        label = 'Карточка участника';
+      } else if (state.screen === 'oub_intro') {
+        showProg = true;
+        done = 0;
+        label = 'Блок 1 из 3 · Методика ОУБ';
+      } else if (state.screen === 'oub') {
+        showProg = true;
+        done = state.stepIndex;
+        label = `Блок 1 из 3 · Методика ОУБ · Вопрос ${state.stepIndex + 1} из 24`;
+      } else if (state.screen === 'rop_intro') {
+        showProg = true;
+        done = 24;
+        label = 'Блок 2 из 3 · Методика РОП';
+      } else if (state.screen === 'rop') {
+        showProg = true;
+        done = 24 + state.stepIndex;
+        label = `Блок 2 из 3 · Методика РОП · Вопрос ${state.stepIndex + 1} из 36`;
+      } else if (state.screen === 'tor_intro') {
+        showProg = true;
+        done = 60;
+        label = 'Блок 3 из 3 · Социально-ролевая адекватность';
+      } else if (state.screen === 'tor') {
+        showProg = true;
+        done = 60 + state.stepIndex;
+        label = `Блок 3 из 3 · Методика В. С. Торохтия · Вопрос ${state.stepIndex + 1} из 12`;
+      } else if (state.screen === 'tor_extra') {
+        showProg = true;
+        done = 72;
+        label = 'Блок 3 из 3 · Дополнительный вопрос';
+      } else if (state.screen === 'finish') {
+        showProg = true;
+        done = totalItems;
+        label = 'Опрос завершен';
+      }
+
+      if (showProg) {
+        progWrap.classList.remove('hidden');
+        const pct = Math.min(100, Math.round((done / totalItems) * 100));
+        progBar.style.width = `${pct}%`;
+        progLabel.textContent = label;
+        const remainingItems = Math.max(0, totalItems - done);
+        const minsLeft = Math.max(1, Math.ceil((remainingItems / totalItems) * 12));
+        progEta.textContent = state.screen === 'finish' ? '100%' : `~${minsLeft} мин.`;
+      } else {
+        progWrap.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // RENDERERS FOR EACH SCREEN
+    // =========================================================================
+    function render() {
+      if (autoAdvanceTimer) {
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = null;
+      }
+      updateHeader();
+      const root = document.getElementById('app-root');
+
+      switch (state.screen) {
+        case 'welcome':
+          renderWelcome(root);
+          break;
+        case 'pair':
+          renderPairScreen(root);
+          break;
+        case 'card':
+          renderCardScreen(root);
+          break;
+        case 'oub_intro':
+          renderBlockIntro(root, {
+            badge: 'Блок 1 из 3',
+            title: 'Опросник удовлетворенности браком',
+            meta: '24 вопроса · около 4 минут',
+            instruction: 'Выберите один из трех вариантов ответа, наиболее точно отражающий ваше мнение. Здесь нет правильных или неправильных ответов.',
+            btnText: 'Начать блок 1 →',
+            onStart: () => { state.screen = 'oub'; state.stepIndex = 0; saveDraft(); render(); },
+            onBack: () => { state.screen = 'card'; saveDraft(); render(); }
+          });
+          break;
+        case 'oub':
+          renderOubQuestion(root);
+          break;
+        case 'rop_intro':
+          renderBlockIntro(root, {
+            badge: 'Блок 2 из 3',
+            title: 'Ролевые ожидания и притязания в браке',
+            meta: '36 утверждений · около 5–6 минут',
+            instruction: 'Данный опросник содержит утверждения о браке, семье, отношениях мужа и жены. Оцените их справедливость, используя следующую шкалу: 3 — полностью согласен, 2 — в общем это верно, 1 — это не совсем так, 0 — это неверно.',
+            btnText: 'Начать блок 2 →',
+            onStart: () => { state.screen = 'rop'; state.stepIndex = 0; saveDraft(); render(); },
+            onBack: () => { state.screen = 'oub'; state.stepIndex = 23; saveDraft(); render(); }
+          });
+          break;
+        case 'rop':
+          renderRopQuestion(root);
+          break;
+        case 'tor_intro': {
+          const isWife = state.role === 'wife';
+          const instruction = isWife
+            ? 'Вам предлагается принять участие в диагностике проблем семьи. В опроснике 12 вопросов. При утвердительном ответе на вопрос выберите «Да»; если то или иное утверждение не соответствует Вашему реальному положению в семье, тогда — «Нет».'
+            : 'Вам предлагается принять участие в изучении ролевого соответствия в семье. Опросник включает 12 вопросов. При утвердительном ответе на вопрос выберите «Да», если то или иное утверждение не соответствует Вашему реальному положению в семье, тогда — «Нет». Ориентируйтесь на первый возникший ответ.';
+          renderBlockIntro(root, {
+            badge: 'Блок 3 из 3',
+            title: 'Социально-ролевая адекватность',
+            meta: '12 вопросов + 1 дополнительный вопрос · около 2 минут',
+            instruction,
+            amberNote: 'Дополнение к процедуре для участников без детей: отвечая на вопросы о сыне или дочери, представьте соответствующую семейную ситуацию.',
+            btnText: 'Начать заключительный блок →',
+            onStart: () => { state.screen = 'tor'; state.stepIndex = 0; saveDraft(); render(); },
+            onBack: () => { state.screen = 'rop'; state.stepIndex = 35; saveDraft(); render(); }
+          });
+          break;
+        }
+        case 'tor':
+          renderTorQuestion(root);
+          break;
+        case 'tor_extra':
+          renderTorExtra(root);
+          break;
+        case 'finish':
+          renderFinish(root);
+          break;
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- SCREEN 1: WELCOME ---
+    function renderWelcome(root) {
+      root.innerHTML = `
+        <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm fade-slide-in">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-lab-navy text-xs font-semibold tracking-wide mb-4">
+            Научное психологическое исследование
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-lab-text tracking-tight leading-snug">
+            Исследование супружеских отношений
+          </h1>
+
+          <div class="mt-5 space-y-3.5 text-[15px] sm:text-base text-lab-muted leading-relaxed">
+            <p>
+              <strong class="text-lab-text font-semibold">О чем исследование:</strong> изучение представлений супругов о семейных ролях, распределении обязанностей и восприятии брака.
+            </p>
+            <p>
+              <strong class="text-lab-text font-semibold">Как проходит:</strong> 3 коротких блока (72 вопроса), заполнение занимает около 10–15 минут.
+            </p>
+            <p>
+              <strong class="text-lab-text font-semibold">Важное правило:</strong> каждый супруг заполняет анкету самостоятельно, не обсуждая ответы с партнером.
+            </p>
+          </div>
+
+          <!-- Anonymity Guarantee Box -->
+          <div class="mt-6 rounded-xl bg-slate-50 border border-slate-200/90 p-4 sm:p-5 flex items-start gap-3.5">
+            <div class="w-9 h-9 rounded-lg bg-lab-emeraldBg text-lab-emerald flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <div class="text-sm text-lab-muted leading-relaxed">
+              <p class="font-semibold text-lab-text mb-1">Гарантия анонимности</p>
+              <p>ФИО, номер телефона и адрес почты не запрашиваются. Все ответы обезличены и используются только в обобщенном виде для статистического анализа. Ваш супруг или супруга никогда не увидят ваши ответы.</p>
+            </div>
+          </div>
+
+          <!-- Consent Checkbox -->
+          <label class="mt-6 flex items-start gap-3 cursor-pointer select-none p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition-colors">
+            <input id="chk-consent" type="checkbox" ${state.consent ? 'checked' : ''} class="mt-1 w-4 h-4 rounded border-slate-300 text-lab-navy focus:ring-lab-navy cursor-pointer" />
+            <span class="text-sm text-lab-text leading-snug">
+              Я участвую добровольно и подтверждаю, что заполняю анкету самостоятельно, не обсуждая ответы с супругом(ой).
+            </span>
+          </label>
+
+          <div class="mt-6">
+            <button id="btn-start" type="button" ${state.consent ? '' : 'disabled'} class="w-full py-3.5 px-5 rounded-xl bg-lab-navy hover:bg-lab-navyHover disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-base transition-colors shadow-sm">
+              Начать участие →
+            </button>
+          </div>
+        </section>
+      `;
+
+      const chk = document.getElementById('chk-consent');
+      const btn = document.getElementById('btn-start');
+      chk.addEventListener('change', () => {
+        state.consent = chk.checked;
+        btn.disabled = !state.consent;
+        saveDraft();
+      });
+      btn.addEventListener('click', () => {
+        if (!state.consent) return;
+        document.getElementById('resume-banner').classList.add('hidden');
+        if (state.pairCode && state.pairLocked) {
+          state.screen = 'card';
+        } else {
+          state.screen = 'pair';
+        }
+        saveDraft();
+        render();
+      });
+    }
+
+    // --- SCREEN 2: SMART PAIR LINKING ---
+    function renderPairScreen(root) {
+      root.innerHTML = `
+        <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm fade-slide-in">
+          <button id="btn-back-welcome" type="button" class="inline-flex items-center gap-1.5 text-sm font-medium text-lab-muted hover:text-lab-text mb-4 transition-colors">
+            ← Назад
+          </button>
+          <h2 class="text-xl sm:text-2xl font-bold text-lab-text tracking-tight">Связка анкет супружеской пары</h2>
+          <p class="mt-2 text-sm sm:text-base text-lab-muted leading-relaxed">
+            Чтобы система могла анонимно сопоставить ответы мужа и жены, у вас должен быть один общий код пары.
+          </p>
+
+          <div class="mt-6 space-y-4">
+            <!-- Card A: First in pair -->
+            <button id="card-first" type="button" class="option-card w-full text-left p-5 rounded-2xl border-2 border-lab-navy/25 hover:border-lab-navy bg-slate-50/60 hover:bg-[#EFF4FA]/70">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-lab-navy text-white text-[11px] font-semibold tracking-wide mb-2">Рекомендуется</span>
+                  <h3 class="text-base sm:text-lg font-semibold text-lab-text">Я прохожу опрос первым(ой) в нашей паре</h3>
+                  <p class="mt-1.5 text-sm text-lab-muted leading-relaxed">
+                    Система автоматически создаст короткий анонимный код пары (например, P-47K2), а в конце сформирует готовую ссылку для вашего супруга или супруги.
+                  </p>
+                </div>
+                <span class="text-lab-navy font-bold text-lg shrink-0 mt-1">→</span>
+              </div>
+              <p class="mt-3 pt-3 border-t border-slate-200/80 text-xs text-lab-amber bg-lab-amberBg/80 rounded-lg px-3 py-2">
+                Если ваш партнер уже прошел опрос, попросите у него ссылку-приглашение, чтобы анкеты связались автоматически.
+              </p>
+            </button>
+
+            <!-- Card B: Already have a code -->
+            <div class="rounded-2xl border border-lab-border bg-white overflow-hidden">
+              <button id="card-existing-toggle" type="button" class="w-full text-left p-5 hover:bg-slate-50 transition-colors flex items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-base sm:text-lg font-semibold text-lab-text">У меня уже есть код пары</h3>
+                  <p class="mt-1 text-sm text-lab-muted">Введите код, который прислал супруг/супруга или сообщил исследователь.</p>
+                </div>
+                <span id="existing-chevron" class="text-slate-400 text-lg transition-transform">▾</span>
+              </button>
+              <div id="existing-code-panel" class="hidden px-5 pb-5 pt-1 border-t border-slate-100">
+                <label for="input-pair-code" class="block text-xs font-medium text-lab-muted mb-1.5">Код пары</label>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                  <input id="input-pair-code" type="text" value="${state.pairCode || ''}" placeholder="Например, P-47K2 или 01" maxlength="24" class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:border-lab-navy focus:ring-2 focus:ring-lab-navy/15 outline-none text-base font-medium uppercase tracking-wide" />
+                  <button id="btn-use-code" type="button" class="px-5 py-3 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-sm sm:text-base transition-colors shrink-0">
+                    Продолжить
+                  </button>
+                </div>
+                <p id="pair-code-error" class="hidden mt-2 text-xs text-red-600 font-medium"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+
+      document.getElementById('btn-back-welcome').addEventListener('click', () => {
+        state.screen = 'welcome';
+        saveDraft();
+        render();
+      });
+
+      document.getElementById('card-first').addEventListener('click', () => {
+        state.pairCode = generatePairCode();
+        state.pairLocked = false;
+        state.screen = 'card';
+        saveDraft();
+        render();
+      });
+
+      const toggleBtn = document.getElementById('card-existing-toggle');
+      const panel = document.getElementById('existing-code-panel');
+      const chevron = document.getElementById('existing-chevron');
+      const input = document.getElementById('input-pair-code');
+      const errEl = document.getElementById('pair-code-error');
+
+      toggleBtn.addEventListener('click', () => {
+        const isHidden = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden');
+        chevron.style.transform = isHidden ? 'rotate(180deg)' : '';
+        if (isHidden) input.focus();
+      });
+
+      const submitExisting = () => {
+        const cleaned = normalizePairCode(input.value);
+        if (!cleaned || cleaned.length < 2) {
+          errEl.textContent = 'Пожалуйста, введите код пары (минимум 2 символа).';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        state.pairCode = cleaned;
+        state.pairLocked = false;
+        state.screen = 'card';
+        saveDraft();
+        render();
+      };
+
+      document.getElementById('btn-use-code').addEventListener('click', submitExisting);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitExisting();
+      });
+    }
+
+    // --- SCREEN 3: PARTICIPANT CARD ---
+    function renderCardScreen(root) {
+      root.innerHTML = `
+        <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm fade-slide-in">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-lab-emeraldBg border border-emerald-200 text-lab-emerald text-xs sm:text-sm font-semibold">
+              <span>Код пары: ${state.pairCode}</span>
+            </div>
+            <button id="btn-change-pair" type="button" class="text-xs font-medium text-lab-muted hover:text-lab-navy underline underline-offset-2">
+              Изменить код
+            </button>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-bold text-lab-text tracking-tight">Карточка участника</h2>
+          <p class="mt-1.5 text-sm text-lab-muted">Заполните карточку самостоятельно. У мужа и жены один код пары.</p>
+
+          <form id="card-form" class="mt-6 space-y-6" novalidate>
+            <!-- 1. Role / Gender -->
+            <div>
+              <label class="block text-sm font-semibold text-lab-text mb-2">Пол <span class="text-red-500">*</span></label>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" data-role="husband" class="role-btn option-card py-3.5 px-4 rounded-xl border border-slate-200 bg-white text-center font-semibold text-base ${state.role === 'husband' ? 'selected text-lab-navy' : 'text-lab-text hover:border-slate-300'}">
+                  Муж
+                </button>
+                <button type="button" data-role="wife" class="role-btn option-card py-3.5 px-4 rounded-xl border border-slate-200 bg-white text-center font-semibold text-base ${state.role === 'wife' ? 'selected text-lab-navy' : 'text-lab-text hover:border-slate-300'}">
+                  Жена
+                </button>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-500">Выбор пола автоматически подбирает мужскую или женскую форму всех трех методик.</p>
+            </div>
+
+            <!-- 2. Age -->
+            <div>
+              <label for="input-age" class="block text-sm font-semibold text-lab-text mb-2">Возраст (полных лет) <span class="text-red-500">*</span></label>
+              <input id="input-age" type="number" inputmode="numeric" min="18" max="99" value="${state.age}" placeholder="Например, 32" class="w-full sm:w-48 px-4 py-3 rounded-xl border border-slate-300 focus:border-lab-navy focus:ring-2 focus:ring-lab-navy/15 outline-none text-base" />
+            </div>
+
+            <!-- 3. Registered Marriage -->
+            <div>
+              <label class="block text-sm font-semibold text-lab-text mb-2">Состоите ли вы в зарегистрированном браке? <span class="text-red-500">*</span></label>
+              <div class="grid grid-cols-2 gap-3 sm:max-w-xs">
+                <button type="button" data-reg="yes" class="reg-btn option-card py-3 px-4 rounded-xl border border-slate-200 bg-white text-center font-medium text-base ${state.registered === 'yes' ? 'selected text-lab-navy font-semibold' : 'text-lab-text hover:border-slate-300'}">
+                  Да
+                </button>
+                <button type="button" data-reg="no" class="reg-btn option-card py-3 px-4 rounded-xl border border-slate-200 bg-white text-center font-medium text-base ${state.registered === 'no' ? 'selected text-lab-navy font-semibold' : 'text-lab-text hover:border-slate-300'}">
+                  Нет
+                </button>
+              </div>
+              <div id="unregistered-notice" class="${state.registered === 'no' ? '' : 'hidden'} mt-3 p-3.5 rounded-xl bg-lab-amberBg border border-amber-200 text-xs sm:text-sm text-lab-amber leading-relaxed">
+                Обратите внимание: в основную выборку данного исследования включаются пары в официально зарегистрированном браке. Вы можете продолжить, при этом ваш статус будет учтен при обработке.
+              </div>
+            </div>
+
+            <!-- 4. Marriage Duration -->
+            <div>
+              <label class="block text-sm font-semibold text-lab-text mb-2">Стаж зарегистрированного брака <span class="text-red-500">*</span></label>
+              <div class="grid grid-cols-2 gap-3 sm:max-w-sm">
+                <div>
+                  <label for="input-years" class="block text-xs text-lab-muted mb-1">Лет (0–80)</label>
+                  <input id="input-years" type="number" inputmode="numeric" min="0" max="80" value="${state.marriageYears}" placeholder="0" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-lab-navy focus:ring-2 focus:ring-lab-navy/15 outline-none text-base" />
+                </div>
+                <div>
+                  <label for="input-months" class="block text-xs text-lab-muted mb-1">Месяцев (0–11)</label>
+                  <input id="input-months" type="number" inputmode="numeric" min="0" max="11" value="${state.marriageMonths}" placeholder="0" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-lab-navy focus:ring-2 focus:ring-lab-navy/15 outline-none text-base" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Children -->
+            <div>
+              <label class="block text-sm font-semibold text-lab-text mb-2">Есть ли у вас дети? <span class="text-red-500">*</span></label>
+              <div class="grid grid-cols-2 gap-3 sm:max-w-xs">
+                <button type="button" data-child="no" class="child-btn option-card py-3 px-4 rounded-xl border border-slate-200 bg-white text-center font-medium text-base ${state.hasChildren === 'no' ? 'selected text-lab-navy font-semibold' : 'text-lab-text hover:border-slate-300'}">
+                  Нет
+                </button>
+                <button type="button" data-child="yes" class="child-btn option-card py-3 px-4 rounded-xl border border-slate-200 bg-white text-center font-medium text-base ${state.hasChildren === 'yes' ? 'selected text-lab-navy font-semibold' : 'text-lab-text hover:border-slate-300'}">
+                  Да
+                </button>
+              </div>
+              <div id="children-count-wrap" class="${state.hasChildren === 'yes' ? '' : 'hidden'} mt-3 fade-slide-in">
+                <label for="input-children-count" class="block text-xs text-lab-muted mb-1">Сколько?</label>
+                <input id="input-children-count" type="number" inputmode="numeric" min="1" max="20" value="${state.childrenCount}" placeholder="Например, 1" class="w-full sm:w-40 px-4 py-3 rounded-xl border border-slate-300 focus:border-lab-navy focus:ring-2 focus:ring-lab-navy/15 outline-none text-base" />
+              </div>
+            </div>
+
+            <!-- Validation Error Box -->
+            <div id="card-error" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700 font-medium"></div>
+
+            <div class="pt-2">
+              <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-base transition-colors shadow-sm">
+                Перейти к опроснику →
+              </button>
+            </div>
+          </form>
+        </section>
+      `;
+
+      document.getElementById('btn-change-pair').addEventListener('click', () => {
+        state.pairLocked = false;
+        state.screen = 'pair';
+        saveDraft();
+        render();
+      });
+
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.role = btn.dataset.role;
+          saveDraft();
+          renderCardScreen(root);
+        });
+      });
+
+      document.querySelectorAll('.reg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.registered = btn.dataset.reg;
+          saveDraft();
+          renderCardScreen(root);
+        });
+      });
+
+      document.querySelectorAll('.child-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.hasChildren = btn.dataset.child;
+          if (state.hasChildren === 'no') state.childrenCount = '';
+          saveDraft();
+          renderCardScreen(root);
+        });
+      });
+
+      const ageInput = document.getElementById('input-age');
+      const yearsInput = document.getElementById('input-years');
+      const monthsInput = document.getElementById('input-months');
+      const childCountInput = document.getElementById('input-children-count');
+
+      ageInput.addEventListener('input', () => { state.age = ageInput.value; saveDraft(); });
+      yearsInput.addEventListener('input', () => { state.marriageYears = yearsInput.value; saveDraft(); });
+      monthsInput.addEventListener('input', () => { state.marriageMonths = monthsInput.value; saveDraft(); });
+      childCountInput.addEventListener('input', () => { state.childrenCount = childCountInput.value; saveDraft(); });
+
+      document.getElementById('card-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('card-error');
+        const errors = [];
+
+        if (!state.role) errors.push('укажите пол (Муж или Жена)');
+        const ageNum = Number(state.age);
+        if (!state.age || isNaN(ageNum) || ageNum < 18 || ageNum > 99) errors.push('укажите корректный возраст (от 18 до 99 лет)');
+        if (!state.registered) errors.push('ответьте на вопрос о зарегистрированном браке');
+
+        const yVal = state.marriageYears === '' ? null : Number(state.marriageYears);
+        const mVal = state.marriageMonths === '' ? 0 : Number(state.marriageMonths);
+        if (yVal === null || isNaN(yVal) || yVal < 0 || yVal > 80 || isNaN(mVal) || mVal < 0 || mVal > 11) {
+          errors.push('укажите стаж брака (лет 0–80, месяцев 0–11)');
+        }
+
+        if (!state.hasChildren) {
+          errors.push('ответьте на вопрос о наличии детей');
+        } else if (state.hasChildren === 'yes') {
+          const cNum = Number(state.childrenCount);
+          if (!state.childrenCount || isNaN(cNum) || cNum < 1 || cNum > 20) {
+            errors.push('укажите количество детей (от 1 до 20)');
+          }
+        }
+
+        if (errors.length > 0) {
+          errBox.textContent = 'Пожалуйста, ' + errors.join('; ') + '.';
+          errBox.classList.remove('hidden');
+          errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+
+        errBox.classList.add('hidden');
+        state.screen = 'oub_intro';
+        saveDraft();
+        render();
+      });
+    }
+
+    // --- GENERIC BLOCK INTRO SCREEN ---
+    function renderBlockIntro(root, opts) {
+      root.innerHTML = `
+        <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm fade-slide-in">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-lab-navy text-xs font-semibold">${opts.badge}</span>
+            <span class="text-xs font-medium text-slate-500">${opts.meta}</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-lab-text tracking-tight">${opts.title}</h2>
+          <p class="mt-4 text-[15px] sm:text-base text-lab-muted leading-relaxed">
+            ${opts.instruction}
+          </p>
+          ${opts.amberNote ? `
+            <div class="mt-5 p-4 rounded-xl bg-lab-amberBg border border-amber-200 text-sm text-lab-amber leading-relaxed">
+              ${opts.amberNote}
+            </div>
+          ` : ''}
+          <div class="mt-7 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+            <button id="btn-intro-back" type="button" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-lab-muted font-medium text-sm transition-colors">
+              ← Назад
+            </button>
+            <button id="btn-intro-start" type="button" class="w-full sm:w-auto flex-1 sm:flex-none px-7 py-3.5 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-base transition-colors shadow-sm">
+              ${opts.btnText}
+            </button>
+          </div>
+        </section>
+      `;
+
+      document.getElementById('btn-intro-back').addEventListener('click', opts.onBack);
+      document.getElementById('btn-intro-start').addEventListener('click', opts.onStart);
+    }
+
+    // --- SCREEN 4: OUB QUESTION (1 per screen) ---
+    function renderOubQuestion(root) {
+      const items = state.role === 'husband' ? OUB_HUSBAND : OUB_WIFE;
+      const idx = state.stepIndex;
+      const item = items[idx];
+      const current = state.oub[idx];
+
+      const options = [
+        { key: 'a', prefix: 'а)', text: item.a },
+        { key: 'b', prefix: 'б)', text: item.b },
+        { key: 'c', prefix: 'в)', text: item.c }
+      ];
+
+      root.innerHTML = `
+        <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm fade-slide-in">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-400 mb-4">
+            <span>Вопрос ${idx + 1} из 24</span>
+            <span class="hidden sm:inline">Клавиши 1–3 · ← Назад</span>
+          </div>
+          <h2 class="text-[17px] sm:text-[19px] font-medium text-lab-text leading-[1.55]">
+            ${item.q}
+          </h2>
+
+          <div class="mt-6 space-y-3" role="radiogroup" aria-label="Варианты ответа">
+            ${options.map((opt, i) => `
+              <button type="button" data-val="${opt.key}" class="oub-opt option-card w-full text-left p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 flex items-start gap-3.5 ${current === opt.key ? 'selected' : ''}">
+                <span class="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${current === opt.key ? 'border-lab-navy bg-lab-navy' : 'border-slate-300'}">
+                  ${current === opt.key ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+                </span>
+                <span class="text-[15px] sm:text-base text-lab-text leading-snug">
+                  <span class="font-semibold text-lab-muted mr-1">${opt.prefix}</span> ${opt.text}
+                </span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <button id="btn-q-back" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-lab-muted hover:text-lab-text hover:bg-slate-100 transition-colors">
+              ← Назад
+            </button>
+            ${current ? `
+              <button id="btn-q-next" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-lab-navy hover:bg-slate-100 transition-colors">
+                Далее →
+              </button>
+            ` : '<span></span>'}
+          </div>
+        </section>
+      `;
+
+      const selectOub = (val) => {
+        state.oub[idx] = val;
+        saveDraft();
+        // Visual highlight immediately
+        document.querySelectorAll('.oub-opt').forEach(b => {
+          b.classList.toggle('selected', b.dataset.val === val);
+        });
+        autoAdvanceTimer = setTimeout(() => {
+          if (idx < 23) {
+            state.stepIndex = idx + 1;
+          } else {
+            state.screen = 'rop_intro';
+            state.stepIndex = 0;
+          }
+          saveDraft();
+          render();
+        }, 280);
+      };
+
+      document.querySelectorAll('.oub-opt').forEach(btn => {
+        btn.addEventListener('click', () => selectOub(btn.dataset.val));
+      });
+
+      document.getElementById('btn-q-back').addEventListener('click', () => {
+        if (idx > 0) {
+          state.stepIndex = idx - 1;
+        } else {
+          state.screen = 'oub_intro';
+        }
+        saveDraft();
+        render();
+      });
+
+      const nextBtn = document.getElementById('btn-q-next');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          if (idx < 23) state.stepIndex = idx + 1;
+          else { state.screen = 'rop_intro'; state.stepIndex = 0; }
+          saveDraft();
+          render();
+        });
+      }
+    }
+
+    // --- SCREEN 5: ROP QUESTION (1 per screen) ---
+    function renderRopQuestion(root) {
+      const items = state.role === 'husband' ? ROP_HUSBAND : ROP_WIFE;
+      const idx = state.stepIndex;
+      const text = items[idx];
+      const current = state.rop[idx];
+
+      root.innerHTML = `
+        <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm fade-slide-in">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-400 mb-4">
+            <span>Утверждение ${idx + 1} из 36</span>
+            <span class="hidden sm:inline">Клавиши 1–4 · ← Назад</span>
+          </div>
+          <h2 class="text-[17px] sm:text-[19px] font-medium text-lab-text leading-[1.55]">
+            ${text}
+          </h2>
+
+          <div class="mt-6 space-y-2.5" role="radiogroup" aria-label="Шкала оценки">
+            ${ROP_OPTIONS.map((opt) => `
+              <button type="button" data-val="${opt.value}" class="rop-opt option-card w-full text-left p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 flex items-center gap-3.5 ${current === opt.value ? 'selected' : ''}">
+                <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${current === opt.value ? 'border-lab-navy bg-lab-navy' : 'border-slate-300'}">
+                  ${current === opt.value ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+                </span>
+                <span class="text-[15px] sm:text-base text-lab-text font-medium">${opt.label}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <button id="btn-q-back" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-lab-muted hover:text-lab-text hover:bg-slate-100 transition-colors">
+              ← Назад
+            </button>
+            ${current !== null ? `
+              <button id="btn-q-next" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-lab-navy hover:bg-slate-100 transition-colors">
+                Далее →
+              </button>
+            ` : '<span></span>'}
+          </div>
+        </section>
+      `;
+
+      const selectRop = (val) => {
+        state.rop[idx] = val;
+        saveDraft();
+        document.querySelectorAll('.rop-opt').forEach(b => {
+          b.classList.toggle('selected', Number(b.dataset.val) === val);
+        });
+        autoAdvanceTimer = setTimeout(() => {
+          if (idx < 35) {
+            state.stepIndex = idx + 1;
+          } else {
+            state.screen = 'tor_intro';
+            state.stepIndex = 0;
+          }
+          saveDraft();
+          render();
+        }, 280);
+      };
+
+      document.querySelectorAll('.rop-opt').forEach(btn => {
+        btn.addEventListener('click', () => selectRop(Number(btn.dataset.val)));
+      });
+
+      document.getElementById('btn-q-back').addEventListener('click', () => {
+        if (idx > 0) {
+          state.stepIndex = idx - 1;
+        } else {
+          state.screen = 'rop_intro';
+        }
+        saveDraft();
+        render();
+      });
+
+      const nextBtn = document.getElementById('btn-q-next');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          if (idx < 35) state.stepIndex = idx + 1;
+          else { state.screen = 'tor_intro'; state.stepIndex = 0; }
+          saveDraft();
+          render();
+        });
+      }
+    }
+
+    // --- SCREEN 6: TOROKHTIY QUESTION (1 per screen) ---
+    function renderTorQuestion(root) {
+      const items = state.role === 'husband' ? TOR_HUSBAND : TOR_WIFE;
+      const idx = state.stepIndex;
+      const itemNum = idx + 1;
+      const text = items[idx];
+      const current = state.tor[idx];
+      const showChildReminder = state.hasChildren === 'no' && TOR_CHILD_ITEMS[state.role].includes(itemNum);
+
+      root.innerHTML = `
+        <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm fade-slide-in">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-400 mb-4">
+            <span>Вопрос ${itemNum} из 12</span>
+            <span class="hidden sm:inline">Клавиши 1–2 · ← Назад</span>
+          </div>
+
+          ${showChildReminder ? `
+            <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-lab-amberBg border border-amber-200 text-xs sm:text-sm text-lab-amber">
+              Для участников без детей: представьте соответствующую семейную ситуацию.
+            </div>
+          ` : ''}
+
+          <h2 class="text-[17px] sm:text-[19px] font-medium text-lab-text leading-[1.55]">
+            ${text}
+          </h2>
+
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Варианты ответа">
+            <button type="button" data-val="yes" class="tor-opt option-card p-4 sm:p-5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 flex items-center gap-3.5 ${current === 'yes' ? 'selected' : ''}">
+              <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${current === 'yes' ? 'border-lab-navy bg-lab-navy' : 'border-slate-300'}">
+                ${current === 'yes' ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+              </span>
+              <span class="text-base font-semibold text-lab-text">Да</span>
+            </button>
+            <button type="button" data-val="no" class="tor-opt option-card p-4 sm:p-5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 flex items-center gap-3.5 ${current === 'no' ? 'selected' : ''}">
+              <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${current === 'no' ? 'border-lab-navy bg-lab-navy' : 'border-slate-300'}">
+                ${current === 'no' ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+              </span>
+              <span class="text-base font-semibold text-lab-text">Нет</span>
+            </button>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <button id="btn-q-back" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-lab-muted hover:text-lab-text hover:bg-slate-100 transition-colors">
+              ← Назад
+            </button>
+            ${current ? `
+              <button id="btn-q-next" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-lab-navy hover:bg-slate-100 transition-colors">
+                Далее →
+              </button>
+            ` : '<span></span>'}
+          </div>
+        </section>
+      `;
+
+      const selectTor = (val) => {
+        state.tor[idx] = val;
+        saveDraft();
+        document.querySelectorAll('.tor-opt').forEach(b => {
+          b.classList.toggle('selected', b.dataset.val === val);
+        });
+        autoAdvanceTimer = setTimeout(() => {
+          if (idx < 11) {
+            state.stepIndex = idx + 1;
+          } else {
+            state.screen = 'tor_extra';
+          }
+          saveDraft();
+          render();
+        }, 280);
+      };
+
+      document.querySelectorAll('.tor-opt').forEach(btn => {
+        btn.addEventListener('click', () => selectTor(btn.dataset.val));
+      });
+
+      document.getElementById('btn-q-back').addEventListener('click', () => {
+        if (idx > 0) {
+          state.stepIndex = idx - 1;
+        } else {
+          state.screen = 'tor_intro';
+        }
+        saveDraft();
+        render();
+      });
+
+      const nextBtn = document.getElementById('btn-q-next');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          if (idx < 11) state.stepIndex = idx + 1;
+          else state.screen = 'tor_extra';
+          saveDraft();
+          render();
+        });
+      }
+    }
+
+    // --- STEP 13 OF BLOCK 3: ADDITIONAL ROLE QUESTION ---
+    function renderTorExtra(root) {
+      const chips = TOR_ROLE_CHIPS[state.role] || TOR_ROLE_CHIPS.wife;
+      root.innerHTML = `
+        <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm fade-slide-in">
+          <div class="text-xs font-medium text-slate-400 mb-3">Заключительный вопрос</div>
+          <h2 class="text-[17px] sm:text-[19px] font-medium text-lab-text leading-[1.55]">
+            Примечание. Сообщите свое мнение по вопросу: Какую из предложенного перечня роль Вам лучше удается реализовать в семье?
+          </h2>
+
+          <div class="mt-5 flex flex-wrap gap-2">
+            ${chips.map(chip => `
+              <button type="button" data-chip="${chip}" class="role-chip px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors ${state.torExtraRole.toLowerCase() === chip.toLowerCase() ? 'bg-lab-navy text-white border-lab-navy' : 'bg-slate-50 hover:bg-slate-100 text-lab-text border-slate-200'}">
+                ${chip}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="mt-5">
+            <label for="input-extra-role" class="block text-xs font-medium text-lab-muted mb-1.5">
+              Мой ответ (можно выбрать из списка выше или написать свой вариант)
+            </label>
+            <input id="input-extra-role" type="text" value="${(state.torExtraRole || '').replace(/"/g, '&quot;')}" placeholder="Например, хозяйка или наставник" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-lab-navy focus:ring-2 focus:ring-lab-navy/15 outline-none text-base" />
+          </div>
+
+          <div class="mt-7 pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+            <button id="btn-extra-back" type="button" class="w-full sm:w-auto px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-lab-muted font-medium text-sm transition-colors">
+              ← Назад
+            </button>
+            <button id="btn-submit-all" type="button" class="w-full sm:w-auto flex-1 sm:flex-none px-7 py-3.5 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-base transition-colors shadow-sm flex items-center justify-center gap-2">
+              <span id="submit-btn-text">Завершить и отправить ответы</span>
+            </button>
+          </div>
+        </section>
+      `;
+
+      const input = document.getElementById('input-extra-role');
+      input.addEventListener('input', () => {
+        state.torExtraRole = input.value;
+        saveDraft();
+      });
+
+      document.querySelectorAll('.role-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.torExtraRole = btn.dataset.chip;
+          input.value = state.torExtraRole;
+          saveDraft();
+          renderTorExtra(root);
+        });
+      });
+
+      document.getElementById('btn-extra-back').addEventListener('click', () => {
+        state.screen = 'tor';
+        state.stepIndex = 11;
+        saveDraft();
+        render();
+      });
+
+      document.getElementById('btn-submit-all').addEventListener('click', handleFinalSubmit);
+    }
+
+    // --- FINAL SUBMISSION HANDLER ---
+    async function handleFinalSubmit() {
+      const btn = document.getElementById('btn-submit-all');
+      const btnText = document.getElementById('submit-btn-text');
+      if (btn) {
+        btn.disabled = true;
+        btnText.textContent = 'Отправка ответов...';
+      }
+
+      state.completedAt = new Date().toISOString();
+      const payload = buildPayload();
+
+      if (CONFIG.APPS_SCRIPT_URL && CONFIG.APPS_SCRIPT_URL.trim() !== '') {
+        try {
+          await fetch(CONFIG.APPS_SCRIPT_URL.trim(), {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          state.deliveryStatus = 'sent';
+        } catch (err) {
+          state.deliveryStatus = 'error';
+        }
+      } else {
+        state.deliveryStatus = 'offline';
+      }
+
+      state.submitted = true;
+      state.screen = 'finish';
+      clearDraft();
+      render();
+    }
+
+    // --- SCREEN 7: FINISH ---
+    function renderFinish(root) {
+      const payload = buildPayload();
+      const protocolText = buildProtocolText(payload);
+      const partnerLink = getPartnerLink();
+      const inviteWhom = state.role === 'wife' ? 'супруга' : 'супругу';
+      const inviteText = `Привет! Я прошел(а) анонимный опрос для психологического исследования, пройди, пожалуйста, свою часть по этой ссылке (наши ответы останутся в тайне друг от друга): ${partnerLink}`;
+
+      const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(partnerLink)}&text=${encodeURIComponent('Привет! Я прошел(а) анонимный опрос для психологического исследования, пройди, пожалуйста, свою часть по этой ссылке (наши ответы останутся в тайне друг от друга):')}`;
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(inviteText)}`;
+      const mailSubject = encodeURIComponent(`Результат опроса · Пара ${state.pairCode} (${payload.roleRu})`);
+      const mailBody = encodeURIComponent(protocolText);
+      const mailtoUrl = `mailto:${CONFIG.RESEARCHER_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
+
+      let statusHtml = '';
+      if (state.deliveryStatus === 'sent') {
+        statusHtml = `
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lab-emeraldBg border border-emerald-200 text-lab-emerald text-xs sm:text-sm font-semibold">
+            <span>✓ Ответы успешно отправлены исследователю</span>
+          </div>
+        `;
+      } else {
+        statusHtml = `
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-lab-muted text-xs sm:text-sm font-medium">
+            <span>Анкета завершена — сохраните или перешлите протокол исследователю</span>
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="space-y-6 fade-slide-in">
+          <!-- Header Confirmation -->
+          <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-8 shadow-sm text-center">
+            <div class="w-14 h-14 rounded-full bg-lab-emeraldBg text-lab-emerald flex items-center justify-center mx-auto mb-4">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-lab-text">Спасибо за участие!</h1>
+            <p class="mt-2 text-sm sm:text-base text-lab-muted">
+              Ваши ответы по коду пары <strong class="text-lab-text">${state.pairCode}</strong> зафиксированы.
+            </p>
+            <div class="mt-4">${statusHtml}</div>
+          </section>
+
+          <!-- Card 1: Invite Partner -->
+          <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-7 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-lab-navy mb-1">Шаг 2 · Пригласите ${inviteWhom}</div>
+            <h2 class="text-lg sm:text-xl font-bold text-lab-text">Передайте ссылку для второй половины пары</h2>
+            <p class="mt-2 text-sm text-lab-muted leading-relaxed">
+              Для научного анализа важно, чтобы оба супруга заполнили анкету независимо друг от друга под общим кодом пары <strong class="text-lab-text">${state.pairCode}</strong>. По этой ссылке код подставится автоматически.
+            </p>
+
+            <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs sm:text-sm text-lab-navy break-all select-all">
+              ${partnerLink}
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button id="btn-copy-link" type="button" class="py-2.5 px-4 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-sm transition-colors">
+                Скопировать ссылку
+              </button>
+              <a href="${tgUrl}" target="_blank" rel="noopener" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
+                Отправить в Telegram
+              </a>
+              <a href="${waUrl}" target="_blank" rel="noopener" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
+                Отправить в WhatsApp
+              </a>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-slate-100">
+              <button id="btn-same-device" type="button" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-lab-muted hover:text-lab-text text-sm font-medium transition-colors">
+                Пройти анкету второго супруга на этом устройстве
+              </button>
+            </div>
+          </section>
+
+          <!-- Card 2: Protocol Backup -->
+          <section class="bg-white border border-lab-border rounded-2xl p-6 sm:p-7 shadow-sm">
+            <h2 class="text-lg font-bold text-lab-text">Перешлите этот результат тому, кто проводил тест</h2>
+            <p class="mt-1.5 text-sm text-lab-muted leading-relaxed">
+              На всякий случай вы можете скопировать технический протокол ниже и переслать его исследователю в мессенджер или на почту — ваши ответы в нем представлены в компактном виде.
+            </p>
+
+            <textarea id="protocol-box" readonly rows="10" class="mt-4 w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 leading-relaxed outline-none resize-y">${protocolText}</textarea>
+
+            <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button id="btn-copy-protocol" type="button" class="py-2.5 px-4 rounded-xl bg-lab-navy hover:bg-lab-navyHover text-white font-semibold text-sm transition-colors">
+                Скопировать результат
+              </button>
+              <button id="btn-download-txt" type="button" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm transition-colors">
+                Скачать файл (.txt)
+              </button>
+              <a href="${mailtoUrl}" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-lab-text font-medium text-sm text-center transition-colors">
+                Отправить на почту
+              </a>
+            </div>
+          </section>
+        </div>
+      `;
+
+      const copyLinkBtn = document.getElementById('btn-copy-link');
+      copyLinkBtn.addEventListener('click', () => {
+        copyText(partnerLink, () => {
+          copyLinkBtn.textContent = 'Ссылка скопирована ✓';
+          setTimeout(() => { copyLinkBtn.textContent = 'Скопировать ссылку'; }, 2200);
+        });
+      });
+
+      const copyProtoBtn = document.getElementById('btn-copy-protocol');
+      copyProtoBtn.addEventListener('click', () => {
+        copyText(protocolText, () => {
+          copyProtoBtn.textContent = 'Скопировано ✓';
+          setTimeout(() => { copyProtoBtn.textContent = 'Скопировать результат'; }, 2200);
+        });
+      });
+
+      document.getElementById('btn-download-txt').addEventListener('click', () => {
+        const blob = new Blob([protocolText], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `result_${state.pairCode}_${state.role}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('btn-same-device').addEventListener('click', () => {
+        const prevPair = state.pairCode;
+        const nextRole = state.role === 'husband' ? 'wife' : 'husband';
+        state = createEmptyState();
+        state.consent = true;
+        state.pairCode = prevPair;
+        state.pairLocked = true;
+        state.role = nextRole;
+        state.screen = 'card';
+        saveDraft();
+        render();
+      });
+    }
+
+    // =========================================================================
+    // DESKTOP KEYBOARD SHORTCUTS (1-4 for options, ArrowLeft to go back)
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      // Ignore if typing in an input or textarea
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+      if (state.screen === 'oub') {
+        const map = { '1': 'a', '2': 'b', '3': 'c' };
+        if (map[e.key]) {
+          const btn = document.querySelector(`.oub-opt[data-val="${map[e.key]}"]`);
+          if (btn) btn.click();
+        } else if (e.key === 'ArrowLeft') {
+          const back = document.getElementById('btn-q-back');
+          if (back) back.click();
+        }
+      } else if (state.screen === 'rop') {
+        const map = { '1': '3', '2': '2', '3': '1', '4': '0' };
+        if (map[e.key]) {
+          const btn = document.querySelector(`.rop-opt[data-val="${map[e.key]}"]`);
+          if (btn) btn.click();
+        } else if (e.key === 'ArrowLeft') {
+          const back = document.getElementById('btn-q-back');
+          if (back) back.click();
+        }
+      } else if (state.screen === 'tor') {
+        const map = { '1': 'yes', '2': 'no' };
+        if (map[e.key]) {
+          const btn = document.querySelector(`.tor-opt[data-val="${map[e.key]}"]`);
+          if (btn) btn.click();
+        } else if (e.key === 'ArrowLeft') {
+          const back = document.getElementById('btn-q-back');
+          if (back) back.click();
+        }
+      }
+    });
+
+    // =========================================================================
+    // HIDDEN QA / DEBUG HELPER (?debug=1)
+    // =========================================================================
+    if (IS_DEBUG) {
+      const debugBar = document.getElementById('debug-bar');
+      debugBar.classList.remove('hidden');
+      document.getElementById('btn-debug-autofill').addEventListener('click', () => {
+        if (state.screen === 'welcome') {
+          state.consent = true;
+          state.pairCode = state.pairCode || 'TEST-01';
+          state.screen = 'card';
+        } else if (state.screen === 'pair') {
+          state.pairCode = 'TEST-01';
+          state.screen = 'card';
+        } else if (state.screen === 'card') {
+          state.role = state.role || 'wife';
+          state.age = '31';
+          state.registered = 'yes';
+          state.marriageYears = '5';
+          state.marriageMonths = '4';
+          state.hasChildren = 'yes';
+          state.childrenCount = '1';
+          state.screen = 'oub_intro';
+        } else if (state.screen === 'oub_intro' || state.screen === 'oub') {
+          const opts = ['a', 'b', 'c'];
+          state.oub = state.oub.map(() => opts[Math.floor(Math.random() * 3)]);
+          state.screen = 'rop_intro';
+          state.stepIndex = 0;
+        } else if (state.screen === 'rop_intro' || state.screen === 'rop') {
+          state.rop = state.rop.map(() => Math.floor(Math.random() * 4));
+          state.screen = 'tor_intro';
+          state.stepIndex = 0;
+        } else if (state.screen === 'tor_intro' || state.screen === 'tor') {
+          state.tor = state.tor.map(() => (Math.random() > 0.5 ? 'yes' : 'no'));
+          state.screen = 'tor_extra';
+        } else if (state.screen === 'tor_extra') {
+          state.torExtraRole = state.role === 'husband' ? 'хозяин' : 'хозяйка';
+          handleFinalSubmit();
+          return;
+        }
+        saveDraft();
+        render();
+      });
+    }
+
+    // =========================================================================
+    // INITIALIZATION (URL PARAMS + RESUME DRAFT)
+    // =========================================================================
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      const urlPair = normalizePairCode(params.get('pair'));
+      const urlRole = params.get('role');
+      const saved = loadDraft();
+
+      if (urlPair) {
+        // URL forces a specific pair link
+        state.pairCode = urlPair;
+        state.pairLocked = true;
+        if (urlRole === 'husband' || urlRole === 'wife') {
+          state.role = urlRole;
+        }
+        render();
+        return;
+      }
+
+      if (saved && !saved.submitted && saved.screen && saved.screen !== 'welcome') {
+        const banner = document.getElementById('resume-banner');
+        const info = document.getElementById('resume-info');
+        info.textContent = `Код пары: ${saved.pairCode || 'не задан'} · Вы можете продолжить с того места, где остановились.`;
+        banner.classList.remove('hidden');
+
+        document.getElementById('btn-resume-continue').addEventListener('click', () => {
+          state = Object.assign(createEmptyState(), saved);
+          banner.classList.add('hidden');
+          render();
+        });
+        document.getElementById('btn-resume-reset').addEventListener('click', () => {
+          clearDraft();
+          state = createEmptyState();
+          banner.classList.add('hidden');
+          render();
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
