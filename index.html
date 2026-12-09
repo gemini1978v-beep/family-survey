@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Исследование супружеских отношений</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231E3A5F'/%3E%3Ccircle cx='25' cy='32' r='13' fill='none' stroke='%23FFFFFF' stroke-width='5'/%3E%3Ccircle cx='39' cy='32' r='13' fill='none' stroke='%23FBBF24' stroke-width='5'/%3E%3C/svg%3E" />
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -541,7 +542,7 @@
         '=== ПРОТОКОЛ ИССЛЕДОВАНИЯ ===',
         `Дата: ${new Date(payload.completedAt).toLocaleString('ru-RU')}`,
         `Код пары: ${payload.pairCode}`,
-        `Пол (роль): ${payload.roleRu}`,
+        `Статус в паре: ${payload.roleRu}`,
         `Возраст: ${d.age}`,
         `Зарегистрированный брак: ${d.registeredMarriage}`,
         `Стаж брака: ${d.marriageYears} лет ${d.marriageMonths} мес.`,
@@ -919,9 +920,9 @@
           <p class="mt-1.5 text-sm text-lab-muted">Заполните карточку самостоятельно. У мужа и жены один код пары.</p>
 
           <form id="card-form" class="mt-6 space-y-6" novalidate>
-            <!-- 1. Role / Gender -->
+            <!-- 1. Role / Status in Pair -->
             <div>
-              <label class="block text-sm font-semibold text-lab-text mb-2">Пол <span class="text-red-500">*</span></label>
+              <label class="block text-sm font-semibold text-lab-text mb-2">Статус в паре <span class="text-red-500">*</span></label>
               <div class="grid grid-cols-2 gap-3">
                 <button type="button" data-role="husband" class="role-btn option-card py-3.5 px-4 rounded-xl border border-slate-200 bg-white text-center font-semibold text-base ${state.role === 'husband' ? 'selected text-lab-navy' : 'text-lab-text hover:border-slate-300'}">
                   Муж
@@ -930,7 +931,7 @@
                   Жена
                 </button>
               </div>
-              <p class="mt-1.5 text-xs text-slate-500">Выбор пола автоматически подбирает мужскую или женскую форму всех трех методик.</p>
+              <p class="mt-1.5 text-xs text-slate-500">Выбор статуса автоматически подбирает мужскую или женскую форму всех трех методик.</p>
             </div>
 
             <!-- 2. Age -->
@@ -1053,7 +1054,7 @@
         const errBox = document.getElementById('card-error');
         const errors = [];
 
-        if (!state.role) errors.push('укажите пол (Муж или Жена)');
+        if (!state.role) errors.push('укажите статус в паре (Муж или Жена)');
         const ageNum = Number(state.age);
         if (!state.age || isNaN(ageNum) || ageNum < 18 || ageNum > 99) errors.push('укажите корректный возраст (от 18 до 99 лет)');
         if (!state.registered) errors.push('ответьте на вопрос о зарегистрированном браке');
